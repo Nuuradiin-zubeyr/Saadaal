@@ -42,3 +42,4 @@ next-env.d.ts
 
 # prisma client (regenerated on npm install)
 /src/generated/
+!.env.example
