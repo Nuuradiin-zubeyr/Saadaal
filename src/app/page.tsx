@@ -1,69 +1,123 @@
-import Image from "next/image";
+import Link from "next/link";
+import { repo } from "@/lib/data";
+import { currentSeason, cumulative, ensoState } from "@/lib/analysis";
+import { ANOMALY_CLASSES, anomalyColor, dekadLabel, fmtDate, fmtNum, pctOfNormal } from "@/lib/format";
+import { AsOf, Card, PageHeader, SampleBadge, SourceTag, StatTile } from "@/components/ui";
+import { PercentOfNormalBars, RainfallVsNormal } from "@/components/charts";
+import { Legend, RegionMap } from "@/components/map/RegionMap";
+import { StatusPill } from "@/components/StatusPill";
 
-export default function Home() {
+export default async function OverviewPage() {
+  const asOf = await repo.getAsOf();
+  const season = currentSeason(asOf);
+  const yearAgo = new Date(new Date(asOf).getTime() - 365 * 864e5).toISOString().slice(0, 10);
+
+  const [regions, indicators, sources, seasonRows, national, oni, warnings, stations, readings, ipcPop] = await Promise.all([
+    repo.getRegions(), repo.getIndicators(), repo.getDataSources(),
+    repo.getWindow("rainfall_dekad", "REGION", season.start),
+    repo.getSeries({ indicator: "rainfall_dekad", areaCode: "SO", from: yearAgo }),
+    repo.getSeries({ indicator: "enso_oni", areaCode: "GLOBAL" }),
+    repo.getWarnings(), repo.getRiverStations(), repo.getRiverReadings(),
+    repo.getLatest("ipc_pop_p3plus", "REGION"),
+  ]);
+
+  const ind = (k: string) => indicators.find((i) => i.key === k)!;
+  const src = (k: string) => sources.find((s) => s.key === k);
+
+  const cum = cumulative(seasonRows);
+  const regionPct = regions.map((r) => {
+    const c = cum.get(r.pcode);
+    return { ...r, pct: c ? pctOfNormal(c.value, c.baseline) : null, mm: c?.value ?? 0 };
+  });
+  const below75 = regionPct.filter((r) => r.pct != null && r.pct < 75).length;
+  const natSeason = national.filter((r) => r.periodStart >= season.start);
+  const natPct = pctOfNormal(natSeason.reduce((a, b) => a + b.value, 0), natSeason.reduce((a, b) => a + (b.baseline ?? 0), 0));
+  const lastDekad = national.at(-1);
+  const lastOni = oni.at(-1);
+  const enso = lastOni ? ensoState(lastOni.value) : null;
+  const activeWarnings = warnings.filter((w) => w.status === "ACTIVE");
+  const todayLevels = stations.map((s) => {
+    const obs = readings.filter((r) => r.stationCode === s.code && !r.isForecast).at(-1);
+    return { s, level: obs?.levelM ?? 0 };
+  });
+  const aboveModerate = todayLevels.filter((x) => x.level >= x.s.moderateLevel).length;
+  const p3 = ipcPop.reduce((a, b) => a + b.value, 0);
+
+  const mapValues = Object.fromEntries(regionPct.map((r) => [r.pcode, { color: anomalyColor(r.pct), label: r.pct == null ? "No data" : `${Math.round(r.pct)}% of normal (${fmtNum(r.mm)} mm)` }]));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <PageHeader title="National Overview" subtitle="A high-level picture of selected climate and environmental conditions across Somalia, with links to each detailed section.">
+        <AsOf date={asOf} />
+      </PageHeader>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label={`${season.name} season rainfall`} value={natPct ? `${Math.round(natPct)}%` : "–"} unit="of normal"
+          tone={natPct && natPct < 75 ? "bad" : natPct && natPct < 90 ? "warn" : "neutral"} sub={`National average, since ${fmtDate(season.start)}`} />
+        <StatTile label="Regions below 75% of normal" value={`${below75}`} unit={`of ${regions.length}`} tone={below75 > 5 ? "bad" : below75 ? "warn" : "good"} sub="Season-to-date rainfall estimate" />
+        <StatTile label="Active official warnings" value={`${activeWarnings.length}`} tone={activeWarnings.length ? "warn" : "neutral"} sub={<Link className="underline" href="/warnings">As published by issuers</Link>} />
+        <StatTile label="River gauges above moderate" value={`${aboveModerate}`} unit={`of ${stations.length}`} tone={aboveModerate ? "warn" : "good"} sub="Juba and Shabelle stations" />
+        <StatTile label="Latest dekad (national)" value={lastDekad ? fmtNum(lastDekad.value, 1) : "–"} unit="mm"
+          sub={lastDekad ? `${dekadLabel(lastDekad.periodStart)} · normal ${fmtNum(lastDekad.baseline ?? 0, 1)} mm` : ""} />
+        <StatTile label="ENSO (ONI)" value={lastOni ? `${lastOni.value > 0 ? "+" : ""}${lastOni.value.toFixed(1)}` : "–"} unit="°C" tone={enso?.tone} sub={enso?.label} />
+        <StatTile label="People in IPC phase 3+" value={`${(p3 / 1e6).toFixed(2)}M`} tone="bad" sub="Latest period, sample figures" />
+        <StatTile label="Connected data sources" value={`${sources.filter((s) => s.status === "CONNECTED").length}`} unit={`of ${sources.length}`} sub={`${sources.filter((s) => s.status === "IN_DEVELOPMENT").length} in development`} />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3" title={`Season-to-date rainfall, ${season.title}`} subtitle="Percent of the long-term mean for the same period, by region. Click through to the risk map for details."
+          right={<Link href="/map" className="text-xs font-medium text-[var(--brand-2)] hover:underline">Open risk map →</Link>}>
+          <RegionMap values={mapValues} height={420} layerKey="overview" />
+          <div className="mt-3"><Legend items={ANOMALY_CLASSES} title="% of normal" /></div>
+          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} period={`${fmtDate(season.start)} – ${fmtDate(asOf)}`} />
+        </Card>
+        <Card className="lg:col-span-2" title="Regions ranked by season-to-date rainfall" subtitle="Driest first">
+          <PercentOfNormalBars rows={[...regionPct].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))} />
+        </Card>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3" title="National dekadal rainfall, last 12 months" subtitle="Area-average estimate against the long-term mean"
+          right={<Link href="/rainfall" className="text-xs font-medium text-[var(--brand-2)] hover:underline">Rainfall monitoring →</Link>}>
+          <RainfallVsNormal data={national.map((r) => ({ label: dekadLabel(r.periodStart), value: r.value, baseline: r.baseline ?? null }))} />
+          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} />
+        </Card>
+        <Card className="lg:col-span-2" title="Active warnings from competent institutions" right={<SampleBadge />}>
+          <ul className="space-y-3">
+            {activeWarnings.map((w) => (
+              <li key={w.reference} className="rounded-lg border border-neutral-200 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{w.title}</span>
+                  <span className="rounded bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900">{w.severity}</span>
+                </div>
+                <div className="mt-1 text-xs text-neutral-600">{w.issuer} · valid until {fmtDate(w.validTo)}</div>
+              </li>
+            ))}
+            {!activeWarnings.length && <li className="text-sm text-neutral-500">No active warnings.</li>}
+          </ul>
+          <p className="mt-3 text-[11px] text-neutral-500">SAADAAL displays warnings as published. It does not issue warnings.</p>
+        </Card>
+      </div>
+
+      <Card className="mt-6" title="Data availability and status" right={<Link href="/sources" className="text-xs font-medium text-[var(--brand-2)] hover:underline">All sources →</Link>}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs uppercase tracking-wide text-neutral-500">
+              <tr><th className="py-2 pr-4">Source</th><th className="pr-4">Provides</th><th className="pr-4">Integration status</th><th>Last update</th></tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {sources.map((s) => (
+                <tr key={s.key}>
+                  <td className="py-2 pr-4 font-medium">{s.name}</td>
+                  <td className="pr-4 text-neutral-600">{s.description.split(".")[0]}</td>
+                  <td className="pr-4"><StatusPill status={s.status} /></td>
+                  <td className="text-neutral-600">{s.lastUpdatedAt ? fmtDate(s.lastUpdatedAt) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </Card>
+    </>
   );
 }

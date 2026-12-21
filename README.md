@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SAADAAL prototype
 
-## Getting Started
+Clickable prototype of **SAADAAL**, the National Climate Intelligence and Early Warning
+Decision-Support Platform for Somalia. Built with **Next.js 16 (App Router) + TypeScript +
+Tailwind**, with a **PostgreSQL** schema (Prisma 7) ready for real data.
 
-First, run the development server:
+> Every number in this prototype is synthetic sample data. It is not a real measurement and
+> must not be used for decisions. SAADAAL does not issue official warnings.
+
+## Pages (the eight core components + data sources)
+
+| Route | Component (profile §10) | What it shows |
+|---|---|---|
+| `/` | 10.1 National Overview | KPI tiles, season-to-date rainfall map, regional ranking, national rainfall chart, active warnings, data status |
+| `/map` | 10.2 National Risk Map | Choropleth with 6 switchable layers, click a region for its districts and all indicators |
+| `/climate` | 10.3 Climate & Drought | ENSO (ONI), seasonal tercile outlook, NDVI anomaly heat-table, agricultural stress |
+| `/rainfall` | 10.4 Rainfall Monitoring | Dekadal rainfall vs long-term mean, national or per region, district aggregation |
+| `/floods` | 10.5 Flood Information | Juba and Shabelle gauges vs thresholds, 90-day + forecast charts, basin rainfall forecast (kept separate, no invented risk score) |
+| `/warnings` | 10.6 Early-Warning Information | Warnings exactly as published: issuer, dates, validity, status, coverage, filters |
+| `/analytics` | 10.7 Analytics & Trends | Compare up to 3 areas, compare years, table view, CSV download |
+| `/food-security` | 10.8 Food Insecurity | Phase map, population in phase 3+, regional table |
+| `/sources` | §11 Data sources | Every source with integration status, indicators, ingestion run log |
+
+Every dataset carries a source tag: kind (estimate / forecast / observation / index /
+assessment), source, unit, period, resolution and limitations, as the profile requires.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev            # http://localhost:3000, sample data in memory, no database needed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### With PostgreSQL
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env    # set DATABASE_URL, then DATA_SOURCE=postgres
+npm run db:migrate      # creates the tables (prisma/migrations)
+npm run db:seed         # loads reference data + the same sample data
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm run db:seed:reference` loads only regions, districts, sources, indicators and river
+stations (no sample time series), which is the starting point once real adapters exist.
 
-## Learn More
+## How real data plugs in
 
-To learn more about Next.js, take a look at the following resources:
+```
+source (CHIRPS, NOAA, Open-Meteo, SWALIM ...)
+   └─ adapter script  (scripts/adapters/*.ts, run on a schedule)
+        └─ PostgreSQL  Observation / RiverReading / Warning / SeasonalOutlook tables
+             └─ src/lib/data/db-repository.ts
+                  └─ pages (unchanged)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+* **One generic time-series table.** `Observation` = indicator + area P-code + period +
+  value (+ optional long-term mean in `baseline`). A new dataset is a new `Indicator` row and
+  an adapter; no schema change and no page change.
+* **Areas use OCHA P-codes** (`SO` national, `SO11`..`SO28` regions, district codes).
+* **Every indicator belongs to a `DataSource`**, so the UI can always show provenance.
+* **`IngestionRun`** logs each adapter run; the Data Sources page shows it.
+* `scripts/adapters/open-meteo.ts` is a complete example adapter (fetch, upsert, log run).
+* Pages only talk to the `Repository` interface (`src/lib/data/repository.ts`).
+  `DATA_SOURCE=mock` uses `mock-repository.ts`; `DATA_SOURCE=postgres` uses `db-repository.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Things to replace before real use
 
-## Deploy on Vercel
+1. **Boundaries.** `public/geo/som_adm1.geojson` is a simplified placeholder (Natural
+   Earth). The five northern regions are approximate. Replace with the OCHA COD-AB admin1
+   file (properties `pcode`, `name`) and add admin2 for district maps.
+2. **District list.** `src/lib/mock/reference.ts` lists 75 example districts with
+   placeholder P-codes. Load the official 91-district COD-AB table instead.
+3. **River thresholds and station coordinates** are sample values.
+4. **Warnings, outlooks and food insecurity data** are labelled samples.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project layout
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+prisma/schema.prisma          database schema
+prisma/seed.ts                reference + sample data loader
+scripts/adapters/             data-source adapters (Open-Meteo example)
+src/app/                      pages and API routes (/api/series, /api/regions)
+src/components/               UI, charts (Recharts), map (Leaflet)
+src/lib/data/                 repository interface, mock + PostgreSQL implementations
+src/lib/mock/                 reference lists and the synthetic data generator
+public/geo/                   boundary GeoJSON
+```

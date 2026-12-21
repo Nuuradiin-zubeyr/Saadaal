@@ -1,0 +1,179 @@
+// SAADAAL database schema (PostgreSQL)
+//
+// Design notes
+// - Every time-series value lives in one generic table (Observation) keyed by
+//   indicator + area + period. New datasets only need a new Indicator row and
+//   an adapter that writes Observations; no schema change.
+// - Areas are referenced by P-code (OCHA COD-AB style): "GLOBAL", "SO"
+//   (national), region pcodes (SO11..SO28) and district pcodes.
+// - Every Indicator belongs to a DataSource so the UI can always show the
+//   source, unit, kind (estimate / forecast / ...) and limitations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AdminLevel {
+  GLOBAL
+  NATIONAL
+  REGION
+  DISTRICT
+}
+
+enum DataKind {
+  OBSERVATION // ground measurement (e.g. river gauge)
+  ESTIMATE // satellite / gridded estimate (e.g. CHIRPS)
+  FORECAST // model forecast (e.g. Open-Meteo)
+  INDEX // derived index (e.g. ONI, NDVI anomaly, ASI)
+  ASSESSMENT // expert assessment (e.g. IPC classification)
+}
+
+enum IntegrationStatus {
+  IDENTIFIED // listed as relevant, not connected
+  IN_DEVELOPMENT // adapter being built / validated
+  CONNECTED // live and validated
+  PAUSED
+}
+
+enum WarningStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+model Region {
+  id                  Int        @id @default(autoincrement())
+  pcode               String     @unique
+  name                String
+  nameSo              String?
+  approximateBoundary Boolean    @default(false)
+  districts           District[]
+}
+
+model District {
+  id         Int    @id @default(autoincrement())
+  pcode      String @unique
+  name       String
+  regionId   Int
+  region     Region @relation(fields: [regionId], references: [id])
+}
+
+model DataSource {
+  id                 Int               @id @default(autoincrement())
+  key                String            @unique
+  name               String
+  organization       String
+  url                String
+  description        String
+  status             IntegrationStatus @default(IDENTIFIED)
+  statusNote         String?
+  spatialResolution  String?
+  temporalResolution String?
+  licence            String?
+  lastUpdatedAt      DateTime?
+  indicators         Indicator[]
+  runs               IngestionRun[]
+}
+
+model Indicator {
+  id           Int           @id @default(autoincrement())
+  key          String        @unique
+  name         String
+  unit         String
+  kind         DataKind
+  frequency    String // "dekadal", "monthly", "daily", "seasonal" ...
+  description  String
+  limitations  String
+  sourceId     Int
+  source       DataSource    @relation(fields: [sourceId], references: [id])
+  observations Observation[]
+}
+
+model Observation {
+  id          BigInt     @id @default(autoincrement())
+  indicatorId Int
+  indicator   Indicator  @relation(fields: [indicatorId], references: [id])
+  level       AdminLevel
+  areaCode    String // GLOBAL | SO | region pcode | district pcode
+  periodStart DateTime   @db.Date
+  periodEnd   DateTime   @db.Date
+  value       Float
+  baseline    Float? // long-term mean / reference value when available
+  ingestedAt  DateTime   @default(now())
+
+  @@unique([indicatorId, areaCode, periodStart])
+  @@index([indicatorId, level, periodStart])
+}
+
+model RiverStation {
+  id            Int            @id @default(autoincrement())
+  code          String         @unique
+  name          String
+  river         String // "Juba" | "Shabelle"
+  regionPcode   String
+  lat           Float
+  lon           Float
+  moderateLevel Float // thresholds as published by the gauge operator
+  highLevel     Float
+  bankfullLevel Float
+  readings      RiverReading[]
+}
+
+model RiverReading {
+  id         BigInt       @id @default(autoincrement())
+  stationId  Int
+  station    RiverStation @relation(fields: [stationId], references: [id])
+  observedAt DateTime     @db.Date
+  levelM     Float
+  isForecast Boolean      @default(false)
+
+  @@unique([stationId, observedAt, isForecast])
+}
+
+// Warnings are stored exactly as published by the competent institution.
+// SAADAAL never issues warnings itself.
+model Warning {
+  id        Int           @id @default(autoincrement())
+  reference String        @unique
+  title     String
+  issuer    String
+  category  String
+  severity  String // as published by the issuer, not re-classified
+  issuedAt  DateTime
+  validFrom DateTime
+  validTo   DateTime
+  status    WarningStatus
+  summary   String
+  sourceUrl String?
+  areaCodes String[]
+  isSample  Boolean       @default(false)
+}
+
+model SeasonalOutlook {
+  id       Int      @id @default(autoincrement())
+  season   String // e.g. "Gu 2027 (Apr-Jun)"
+  issuer   String
+  issuedAt DateTime
+  areaCode String
+  below    Int // tercile probabilities, %
+  normal   Int
+  above    Int
+
+  @@unique([season, issuer, areaCode])
+}
+
+model IngestionRun {
+  id          Int        @id @default(autoincrement())
+  sourceId    Int
+  source      DataSource @relation(fields: [sourceId], references: [id])
+  startedAt   DateTime
+  finishedAt  DateTime?
+  status      String // "success" | "failed" | "running"
+  rowsWritten Int        @default(0)
+  message     String?
+}
