@@ -169,7 +169,7 @@ export function generateMockData(asOfDate = new Date()): MockDataset {
   for (const r of REGION_META) {
     for (const p of ipcPeriods) {
       const base = r.zone === "south" || r.zone === "central" ? 3 : 2;
-      const phase = Math.min(4, base + (rand(r.pcode + p.start) > 0.7 ? 1 : 0) + (p.shift && r.zone !== "northwest" && rand(r.pcode + "s") > 0.4 ? 1 : 0));
+      const phase = Math.min(4, base + (rand(r.pcode + p.start) > 0.8 ? 1 : 0) + (p.shift && (r.zone === "south" || r.zone === "central") && rand(r.pcode + "s") > 0.6 ? 1 : 0));
       const share = { 1: 0.03, 2: 0.15, 3: 0.3, 4: 0.45, 5: 0.6 }[phase]! * (0.85 + rand(r.pcode + p.start + "p") * 0.3);
       obs.push({ indicatorKey: "ipc_phase", level: "REGION", areaCode: r.pcode, periodStart: p.start, periodEnd: p.end, value: phase, baseline: null });
       obs.push({ indicatorKey: "ipc_pop_p3plus", level: "REGION", areaCode: r.pcode, periodStart: p.start, periodEnd: p.end, value: Math.round((r.population * share) / 1000) * 1000, baseline: null });
