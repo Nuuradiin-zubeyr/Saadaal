@@ -37,7 +37,7 @@ export default async function WarningsPage({ searchParams }: { searchParams: Pro
 
       <div className="mt-4 space-y-4">
         {list.map((w) => (
-          <article key={w.reference} className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <article key={w.reference} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -46,20 +46,20 @@ export default async function WarningsPage({ searchParams }: { searchParams: Pro
                 </div>
                 <div className="mt-1 text-sm text-neutral-600">{w.issuer}</div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">{w.category}</span>
                 <span className="rounded px-2 py-0.5 text-xs font-medium ring-1 ring-neutral-300">{w.severity} <span className="text-neutral-400">(as published)</span></span>
                 <span className={`rounded px-2 py-0.5 text-xs font-semibold ring-1 ${STATUS_STYLE[w.status]}`}>{w.status}</span>
               </div>
             </div>
             <p className="mt-3 text-sm text-neutral-800">{w.summary}</p>
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-xs md:grid-cols-4">
-              <div><dt className="text-neutral-500">Reference</dt><dd className="font-mono">{w.reference}</dd></div>
-              <div><dt className="text-neutral-500">Published</dt><dd>{fmtDate(w.issuedAt)}</dd></div>
-              <div><dt className="text-neutral-500">Valid</dt><dd>{fmtDate(w.validFrom)} – {fmtDate(w.validTo)}</dd></div>
-              <div><dt className="text-neutral-500">Coverage</dt><dd>{w.areaCodes.map((c) => regions.find((r) => r.pcode === c)?.name ?? c).join(", ")}</dd></div>
+            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-xs min-[380px]:grid-cols-2 md:grid-cols-4">
+              <div className="min-w-0"><dt className="text-neutral-500">Reference</dt><dd className="break-all font-mono">{w.reference}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Published</dt><dd>{fmtDate(w.issuedAt)}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Valid</dt><dd>{fmtDate(w.validFrom)} – {fmtDate(w.validTo)}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Coverage</dt><dd className="break-words">{w.areaCodes.map((c) => regions.find((r) => r.pcode === c)?.name ?? c).join(", ")}</dd></div>
             </dl>
-            <div className="mt-3 text-xs text-neutral-500">Original source: {w.sourceUrl ? <a className="underline" href={w.sourceUrl}>{w.sourceUrl}</a> : "link to the issuer's original notice goes here"}</div>
+            <div className="mt-3 text-xs break-all text-neutral-500">Original source: {w.sourceUrl ? <a className="underline" href={w.sourceUrl}>{w.sourceUrl}</a> : "link to the issuer's original notice goes here"}</div>
           </article>
         ))}
         {!list.length && <p className="text-sm text-neutral-500">No warnings match these filters.</p>}

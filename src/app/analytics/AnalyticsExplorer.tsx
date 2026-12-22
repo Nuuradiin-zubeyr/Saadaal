@@ -66,13 +66,13 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
     { group: "Regions", items: regions.map((r) => ({ v: r.pcode, l: r.name })) },
     ...(hasDistricts ? regions.map((r) => ({ group: `Districts · ${r.name}`, items: districts.filter((d) => d.regionPcode === r.pcode).map((d) => ({ v: d.pcode, l: d.name })) })) : []),
   ];
-  const sel = "rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm";
-  const tab = (a: boolean) => `px-3 py-1.5 text-sm ${a ? "bg-[var(--brand)] text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`;
+  const sel = "w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm sm:w-auto";
+  const tab = (a: boolean) => `flex-1 whitespace-nowrap px-2 py-1.5 text-sm sm:flex-none sm:px-3 ${a ? "bg-[var(--brand)] text-white" : "bg-white text-neutral-700 hover:bg-neutral-50"}`;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">Indicator
+        <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-neutral-500 sm:w-auto">Indicator
           <select className={sel} value={indicatorKey} onChange={(e) => {
             const next = e.target.value;
             setIndicatorKey(next);
@@ -83,7 +83,7 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
           </select>
         </label>
         {!isGlobal && (
-          <label className="flex flex-col gap-1 text-xs text-neutral-500">Add area (max 3)
+          <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-neutral-500 sm:w-auto">Add area (max 3)
             <select className={sel} value="" disabled={areas.length >= 3} onChange={(e) => e.target.value && setAreas((a) => [...new Set([...a, e.target.value])].slice(0, 3))}>
               <option value="">Choose…</option>
               {areaOptions.filter((g) => hasDistricts || g.group !== "National").map((g) => (
@@ -92,12 +92,12 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
             </select>
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs text-neutral-500">Period
+        <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-neutral-500 sm:w-auto">Period
           <select className={sel} value={years} onChange={(e) => setYears(+e.target.value)}>
             <option value={1}>Last 12 months</option><option value={2}>Last 2 years</option><option value={3}>Last 3 years</option>
           </select>
         </label>
-        <div className="ml-auto flex overflow-hidden rounded-lg ring-1 ring-neutral-300">
+        <div className="flex w-full overflow-hidden rounded-lg ring-1 ring-neutral-300 sm:ml-auto sm:w-auto">
           <button className={tab(view === "series")} onClick={() => setView("series")}>Time series</button>
           <button className={tab(view === "years")} onClick={() => setView("years")}>Compare years</button>
           <button className={tab(view === "table")} onClick={() => setView("table")}>Table</button>
@@ -116,7 +116,7 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
         </div>
       )}
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-sm font-semibold">{indicator.name} <span className="font-normal text-neutral-500">({indicator.unit})</span></h2>
         <p className="mt-0.5 text-xs text-neutral-500">{indicator.description}</p>
         <div className="mt-4">

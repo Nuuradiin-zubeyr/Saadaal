@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Legend, RegionMap } from "@/components/map/RegionMap";
-import { KindBadge, SampleBadge } from "@/components/ui";
+import { KindBadge, SampleBadge, TableScroll } from "@/components/ui";
 import { anomalyColor, fmtNum } from "@/lib/format";
 import type { District, Indicator, Region } from "@/lib/types";
 
@@ -25,7 +25,7 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap gap-2">
           {layers.map((l) => (
             <button key={l.id} onClick={() => setLayerId(l.id)}
@@ -45,7 +45,7 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
         </div>
       </section>
 
-      <aside className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <aside className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
         {!region ? (
           <div>
             <h2 className="text-sm font-semibold">Regions</h2>
@@ -80,7 +80,8 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
             </div>
             <h3 className="mt-5 text-sm font-semibold">Districts · season-to-date rainfall</h3>
             <p className="text-[11px] text-neutral-500">Aggregated from a ~5 km grid. Not a district measurement.</p>
-            <table className="mt-2 w-full text-sm">
+            <TableScroll>
+            <table className="w-full min-w-[16rem] text-sm">
               <thead className="text-left text-[11px] uppercase text-neutral-500"><tr><th className="py-1">District</th><th className="text-right">mm</th><th className="text-right">% normal</th></tr></thead>
               <tbody className="divide-y divide-neutral-100">
                 {regionDistricts.map((d) => (
@@ -95,6 +96,7 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
                 ))}
               </tbody>
             </table>
+            </TableScroll>
           </div>
         )}
       </aside>

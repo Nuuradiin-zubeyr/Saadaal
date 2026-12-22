@@ -6,13 +6,13 @@ export function AreaSelect({ options, param = "area", value, label = "Area" }: {
   const path = usePathname();
   const sp = useSearchParams();
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="text-neutral-600">{label}</span>
+    <label className="flex w-full min-w-0 flex-1 items-center gap-2 text-sm sm:w-auto sm:flex-none">
+      <span className="shrink-0 text-neutral-600">{label}</span>
       <select value={value} onChange={(e) => {
         const p = new URLSearchParams(sp.toString());
         p.set(param, e.target.value);
         router.push(`${path}?${p.toString()}`);
-      }} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm">
+      }} className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm sm:flex-none">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>

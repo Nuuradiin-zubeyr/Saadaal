@@ -15,21 +15,23 @@ export const NAV = [
   { href: "/sources", label: "Data Sources & Status", icon: Database },
 ];
 
-export function Sidebar({ mode }: { mode: string }) {
+export function Sidebar({ mode, compact = false }: { mode: string; compact?: boolean }) {
   const path = usePathname();
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-[var(--brand)] text-white">
-      <div className="px-5 pb-4 pt-6">
-        <div className="text-xl font-bold tracking-[0.2em]">SAADAAL</div>
-        <div className="mt-1 text-[11px] leading-snug text-teal-100/80">Climate Intelligence &amp; Early Warning Decision Support · Somalia</div>
-      </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
+    <aside className="flex h-full w-72 max-w-[85vw] flex-col bg-[var(--brand)] text-white lg:sticky lg:top-0 lg:h-screen lg:min-h-screen lg:w-64 lg:max-w-none">
+      {!compact && (
+        <div className="px-5 pb-4 pt-6">
+          <div className="text-xl font-bold tracking-[0.2em]">SAADAAL</div>
+          <div className="mt-1 text-[11px] leading-snug text-teal-100/80">Climate Intelligence &amp; Early Warning Decision Support · Somalia</div>
+        </div>
+      )}
+      <nav className={`flex-1 space-y-0.5 overflow-y-auto px-3 ${compact ? "pt-4" : ""}`}>
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? path === "/" : path.startsWith(href);
           return (
             <Link key={href} href={href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-white/15 font-medium text-white" : "text-teal-50/80 hover:bg-white/10 hover:text-white"}`}>
-              <Icon className="h-4 w-4" />
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-white/15 font-medium text-white" : "text-teal-50/80 hover:bg-white/10 hover:text-white"}`}>
+              <Icon className="h-4 w-4 shrink-0" />
               {label}
             </Link>
           );

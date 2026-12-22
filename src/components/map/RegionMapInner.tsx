@@ -36,7 +36,7 @@ export default function RegionMapInner({ values, selected, onSelect, markers = [
   };
 
   return (
-    <div style={{ height }} className="overflow-hidden rounded-lg">
+    <div style={{ height: `min(70vh, ${height}px)` }} className="overflow-hidden rounded-lg">
       <MapContainer bounds={[[-1.8, 40.9], [12.0, 51.5]]} zoomSnap={0.25} minZoom={4} maxZoom={10} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
         {showTiles && (
           <TileLayer

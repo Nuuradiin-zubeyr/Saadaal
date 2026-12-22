@@ -1,6 +1,6 @@
 import { repo } from "@/lib/data";
 import { IPC, fmtDate, fmtNum } from "@/lib/format";
-import { AsOf, Card, Note, PageHeader, SourceTag, StatTile } from "@/components/ui";
+import { AsOf, Card, Note, PageHeader, SourceTag, StatTile, TableScroll } from "@/components/ui";
 import { PopulationBars } from "@/components/charts";
 import { Legend, RegionMap } from "@/components/map/RegionMap";
 
@@ -28,7 +28,7 @@ export default async function FoodSecurityPage() {
       </PageHeader>
       <Note title="Status of this component">This is an intended function. No food insecurity indicators, datasets or integrations are defined yet. Everything below is sample data showing how such information could be presented. Real data must keep its original source, date, units and limitations.</Note>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatTile label="People in phase 3+" value={fmtNum(total)} tone="bad" sub={`${fmtDate(latest)} – ${periodEnd ? fmtDate(periodEnd) : ""}`} />
         <StatTile label="Change from previous period" value={`${total >= prevTotal ? "+" : ""}${fmtNum(total - prevTotal)}`} tone={total > prevTotal ? "warn" : "good"} sub={prev ? `vs ${label(prev)}` : ""} />
         <StatTile label="Regions in phase 4" value={`${latestRows.filter((r) => r.value >= 4).length}`} unit={`of ${regions.length}`} tone="bad" />
@@ -48,7 +48,8 @@ export default async function FoodSecurityPage() {
       </div>
 
       <Card className="mt-6" title="Regional table" subtitle="Phase by period, with population in phase 3+ for the latest period">
-        <table className="w-full text-sm">
+        <TableScroll>
+        <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-left text-xs uppercase tracking-wide text-neutral-500">
             <tr><th className="py-2">Region</th>{periods.map((p) => <th key={p} className="text-center">{label(p)}</th>)}<th className="text-right">Phase 3+ (latest)</th></tr>
           </thead>
@@ -66,6 +67,7 @@ export default async function FoodSecurityPage() {
             ))}
           </tbody>
         </table>
+        </TableScroll>
       </Card>
     </>
   );

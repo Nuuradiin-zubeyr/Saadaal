@@ -1,6 +1,6 @@
 import { repo } from "@/lib/data";
 import { fmtDate } from "@/lib/format";
-import { AsOf, Card, KindBadge, PageHeader } from "@/components/ui";
+import { AsOf, Card, KindBadge, PageHeader, TableScroll } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 
 export default async function SourcesPage() {
@@ -11,34 +11,38 @@ export default async function SourcesPage() {
         <AsOf date={asOf} />
       </PageHeader>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
         {sources.map((s) => (
           <Card key={s.key} title={s.name} subtitle={s.organization} right={<StatusPill status={s.status} />}>
-            <p className="text-sm text-neutral-700">{s.description}</p>
-            {s.statusNote && <p className="mt-2 text-xs text-neutral-500">{s.statusNote}</p>}
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div><dt className="text-neutral-500">Spatial resolution</dt><dd>{s.spatialResolution ?? "–"}</dd></div>
-              <div><dt className="text-neutral-500">Update frequency</dt><dd>{s.temporalResolution ?? "–"}</dd></div>
-              <div><dt className="text-neutral-500">Licence</dt><dd>{s.licence ?? "–"}</dd></div>
-              <div><dt className="text-neutral-500">Last update</dt><dd>{s.lastUpdatedAt ? fmtDate(s.lastUpdatedAt) : "–"}</dd></div>
+            <p className="text-sm break-words text-neutral-700">{s.description}</p>
+            {s.statusNote && <p className="mt-2 text-xs break-words text-neutral-500">{s.statusNote}</p>}
+            <dl className="mt-3 grid grid-cols-1 gap-2 text-xs min-[380px]:grid-cols-2">
+              <div className="min-w-0"><dt className="text-neutral-500">Spatial resolution</dt><dd className="break-words">{s.spatialResolution ?? "–"}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Update frequency</dt><dd className="break-words">{s.temporalResolution ?? "–"}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Licence</dt><dd className="break-words">{s.licence ?? "–"}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Last update</dt><dd>{s.lastUpdatedAt ? fmtDate(s.lastUpdatedAt) : "–"}</dd></div>
             </dl>
             {indicators.some((i) => i.sourceKey === s.key) && (
               <div className="mt-3 border-t border-neutral-100 pt-2">
                 <div className="text-xs font-medium text-neutral-500">Indicators</div>
-                <ul className="mt-1 space-y-1 text-sm">
+                <ul className="mt-1 space-y-2 text-sm">
                   {indicators.filter((i) => i.sourceKey === s.key).map((i) => (
-                    <li key={i.key} className="flex items-center gap-2"><KindBadge kind={i.kind} /> {i.name} <span className="text-xs text-neutral-500">({i.unit}, {i.frequency})</span></li>
+                    <li key={i.key} className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                      <KindBadge kind={i.kind} />
+                      <span className="min-w-0 flex-1 break-words">{i.name} <span className="text-xs text-neutral-500">({i.unit}, {i.frequency})</span></span>
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
-            {s.url && <a href={s.url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-[var(--brand-2)] hover:underline">{s.url}</a>}
+            {s.url && <a href={s.url} target="_blank" rel="noreferrer" className="mt-3 inline-block max-w-full break-all text-xs text-[var(--brand-2)] hover:underline">{s.url}</a>}
           </Card>
         ))}
       </div>
 
       <Card className="mt-6" title="Recent ingestion runs" subtitle="Each adapter logs a run when it pulls data into the database">
-        <table className="w-full text-sm">
+        <TableScroll>
+        <table className="w-full min-w-[36rem] text-sm">
           <thead className="text-left text-xs uppercase tracking-wide text-neutral-500"><tr><th className="py-2">Source</th><th>Started</th><th>Status</th><th className="text-right">Rows</th><th className="pl-4">Message</th></tr></thead>
           <tbody className="divide-y divide-neutral-100">
             {runs.map((r, i) => (
@@ -52,6 +56,7 @@ export default async function SourcesPage() {
             ))}
           </tbody>
         </table>
+        </TableScroll>
       </Card>
     </>
   );

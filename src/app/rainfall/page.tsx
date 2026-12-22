@@ -1,7 +1,7 @@
 import { repo } from "@/lib/data";
 import { currentSeason, cumulative } from "@/lib/analysis";
 import { anomalyColor, dekadLabel, fmtDate, fmtNum, pctOfNormal } from "@/lib/format";
-import { AsOf, Card, Note, PageHeader, SourceTag, StatTile } from "@/components/ui";
+import { AsOf, Card, Note, PageHeader, SourceTag, StatTile, TableScroll } from "@/components/ui";
 import { PercentOfNormalBars, RainfallVsNormal } from "@/components/charts";
 import { AreaSelect } from "@/components/AreaSelect";
 
@@ -37,13 +37,13 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Rainfall Monitoring" subtitle="Rainfall estimates across Somalia by dekad (10-day period), compared with the long-term mean.">
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <AreaSelect value={area} options={[{ value: "SO", label: "Somalia (national)" }, ...regions.map((r) => ({ value: r.pcode, label: r.name }))]} />
           <AsOf date={asOf} />
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatTile label={`${season.name} season to date`} value={fmtNum(seasonMm)} unit="mm" sub={`${areaName}, since ${fmtDate(season.start)}`} />
         <StatTile label="Percent of normal" value={seasonPct ? `${Math.round(seasonPct)}%` : "–"} tone={seasonPct && seasonPct < 75 ? "bad" : seasonPct && seasonPct < 90 ? "warn" : "neutral"} sub={`Normal to date: ${fmtNum(seasonBase)} mm`} />
         <StatTile label="Latest dekad" value={last ? fmtNum(last.value, 1) : "–"} unit="mm" sub={last ? `${dekadLabel(last.periodStart)} · normal ${fmtNum(last.baseline ?? 0, 1)} mm` : ""} />
@@ -62,7 +62,8 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
         </Card>
         {isRegion ? (
           <Card title={`Districts of ${areaName}`} subtitle="District aggregation of gridded estimates, where technically supported">
-            <table className="w-full text-sm">
+            <TableScroll>
+            <table className="w-full min-w-[28rem] text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-neutral-500"><tr><th className="py-2">District</th><th className="text-right">Season mm</th><th className="text-right">Normal mm</th><th className="text-right">% of normal</th></tr></thead>
               <tbody className="divide-y divide-neutral-100">
                 {districts.map((d) => {
@@ -78,6 +79,7 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
                 })}
               </tbody>
             </table>
+            </TableScroll>
             <SourceTag indicator={ind} source={src} />
           </Card>
         ) : (

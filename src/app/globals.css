@@ -21,12 +21,31 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
 }
 
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
 .leaflet-container {
+  z-index: 0;
+  isolation: isolate;
+  width: 100%;
   font: inherit;
   background: #dfe9ee;
+}
+
+.leaflet-container img {
+  max-width: none;
 }

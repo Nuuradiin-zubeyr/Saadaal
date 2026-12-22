@@ -2,7 +2,7 @@ import Link from "next/link";
 import { repo } from "@/lib/data";
 import { currentSeason, cumulative, ensoState } from "@/lib/analysis";
 import { ANOMALY_CLASSES, anomalyColor, dekadLabel, fmtDate, fmtNum, pctOfNormal } from "@/lib/format";
-import { AsOf, Card, PageHeader, SampleBadge, SourceTag, StatTile } from "@/components/ui";
+import { AsOf, Card, PageHeader, SampleBadge, SourceTag, StatTile, TableScroll } from "@/components/ui";
 import { PercentOfNormalBars, RainfallVsNormal } from "@/components/charts";
 import { Legend, RegionMap } from "@/components/map/RegionMap";
 import { StatusPill } from "@/components/StatusPill";
@@ -51,7 +51,7 @@ export default async function OverviewPage() {
         <AsOf date={asOf} />
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatTile label={`${season.name} season rainfall`} value={natPct ? `${Math.round(natPct)}%` : "–"} unit="of normal"
           tone={natPct && natPct < 75 ? "bad" : natPct && natPct < 90 ? "warn" : "neutral"} sub={`National average, since ${fmtDate(season.start)}`} />
         <StatTile label="Regions below 75% of normal" value={`${below75}`} unit={`of ${regions.length}`} tone={below75 > 5 ? "bad" : below75 ? "warn" : "good"} sub="Season-to-date rainfall estimate" />
@@ -86,9 +86,9 @@ export default async function OverviewPage() {
           <ul className="space-y-3">
             {activeWarnings.map((w) => (
               <li key={w.reference} className="rounded-lg border border-neutral-200 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{w.title}</span>
-                  <span className="rounded bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900">{w.severity}</span>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="min-w-0 text-sm font-medium break-words">{w.title}</span>
+                  <span className="shrink-0 rounded bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900">{w.severity}</span>
                 </div>
                 <div className="mt-1 text-xs text-neutral-600">{w.issuer} · valid until {fmtDate(w.validTo)}</div>
               </li>
@@ -100,8 +100,8 @@ export default async function OverviewPage() {
       </div>
 
       <Card className="mt-6" title="Data availability and status" right={<Link href="/sources" className="text-xs font-medium text-[var(--brand-2)] hover:underline">All sources →</Link>}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <TableScroll>
+          <table className="w-full min-w-[36rem] text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-neutral-500">
               <tr><th className="py-2 pr-4">Source</th><th className="pr-4">Provides</th><th className="pr-4">Integration status</th><th>Last update</th></tr>
             </thead>
@@ -116,7 +116,7 @@ export default async function OverviewPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Card>
     </>
   );

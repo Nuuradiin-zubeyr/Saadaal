@@ -8,5 +8,5 @@ const MAP: Record<IntegrationStatus, { label: string; cls: string }> = {
 };
 export function StatusPill({ status }: { status: IntegrationStatus }) {
   const s = MAP[status];
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${s.cls}`}>{s.label}</span>;
+  return <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${s.cls}`}>{s.label}</span>;
 }

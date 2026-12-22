@@ -1,7 +1,7 @@
 import { repo } from "@/lib/data";
 import { ensoState } from "@/lib/analysis";
 import { fmtDate } from "@/lib/format";
-import { AsOf, Card, Note, PageHeader, SampleBadge, SourceTag, StatTile } from "@/components/ui";
+import { AsOf, Card, Note, PageHeader, SampleBadge, SourceTag, StatTile, TableScroll } from "@/components/ui";
 import { OniChart } from "@/components/charts";
 
 const month = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -31,7 +31,7 @@ export default async function ClimatePage() {
       <PageHeader title="Climate & Drought Monitoring" subtitle="Large-scale climate indicators, vegetation condition and agricultural stress that may contribute to drought-related conditions.">
         <AsOf date={asOf} />
       </PageHeader>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <StatTile label="ENSO state" value={enso?.label ?? "–"} tone={enso?.tone} sub={lastOni ? `ONI ${lastOni.value.toFixed(1)} °C, ${month(lastOni.periodStart)}` : ""} />
         <StatTile label="Avg. agricultural stress" value={`${Math.round(asiAvg)}%`} tone={asiAvg > 40 ? "bad" : asiAvg > 25 ? "warn" : "neutral"} sub="Share of agricultural area under stress, latest month" />
         <StatTile label="Regions with dry vegetation" value={`${ndvi.filter((o) => o.periodStart === ndviMonths.at(-1) && o.value < -0.05).length}`} unit={`of ${regions.length}`} tone="warn" sub="NDVI anomaly below -0.05" />
@@ -48,9 +48,9 @@ export default async function ClimatePage() {
         <Card title={`Seasonal rainfall outlook, ${outlookSeason ?? ""}`} subtitle="Probability (%) of below-normal, normal and above-normal rainfall" right={<SampleBadge />}>
           <div className="space-y-1.5">
             {outlooks.map((o) => (
-              <div key={o.areaCode} className="flex items-center gap-2 text-xs">
-                <span className="w-28 shrink-0 truncate text-neutral-700">{regions.find((r) => r.pcode === o.areaCode)?.name}</span>
-                <div className="flex h-4 flex-1 gap-0.5 overflow-hidden rounded">
+              <div key={o.areaCode} className="flex min-w-0 items-center gap-2 text-xs">
+                <span className="w-16 shrink-0 truncate text-neutral-700 min-[380px]:w-24 sm:w-28">{regions.find((r) => r.pcode === o.areaCode)?.name}</span>
+                <div className="flex h-4 min-w-0 flex-1 gap-0.5 overflow-hidden rounded">
                   <div style={{ width: `${o.below}%`, background: "#d8a35d" }} className="text-center text-[10px] leading-4 text-neutral-900">{o.below}</div>
                   <div style={{ width: `${o.normal}%`, background: "#e6e6e6" }} className="text-center text-[10px] leading-4 text-neutral-700">{o.normal}</div>
                   <div style={{ width: `${o.above}%`, background: "#84b9f3" }} className="text-center text-[10px] leading-4 text-neutral-900">{o.above}</div>
@@ -58,7 +58,7 @@ export default async function ClimatePage() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex gap-4 text-[11px] text-neutral-600">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-600">
             <span><span className="mr-1 inline-block h-2.5 w-3 rounded-sm" style={{ background: "#d8a35d" }} />Below normal</span>
             <span><span className="mr-1 inline-block h-2.5 w-3 rounded-sm" style={{ background: "#e6e6e6" }} />Normal</span>
             <span><span className="mr-1 inline-block h-2.5 w-3 rounded-sm" style={{ background: "#84b9f3" }} />Above normal</span>
@@ -68,8 +68,8 @@ export default async function ClimatePage() {
       </div>
 
       <Card className="mt-6" title="Vegetation condition by region, last 6 months" subtitle="NDVI anomaly. Brown: drier than normal vegetation. Blue: greener than normal.">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <TableScroll>
+          <table className="w-full min-w-[36rem] text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-neutral-500">
               <tr><th className="py-2">Region</th>{ndviMonths.map((m) => <th key={m} className="text-center">{month(m)}</th>)}<th className="text-right">Ag. stress</th></tr>
             </thead>
@@ -90,7 +90,7 @@ export default async function ClimatePage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <SourceTag indicator={ind("ndvi_anomaly")} source={src("fao")} />
       </Card>
       <div className="mt-6"><Note>Large-scale climate indicators must not be interpreted as direct local impact forecasts without appropriate supporting analysis.</Note></div>

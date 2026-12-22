@@ -34,7 +34,7 @@ export function PercentOfNormalBars({ rows, height }: { rows: { name: string; pc
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 24, left: 16, bottom: 0 }}>
         <CartesianGrid stroke="#eee" horizontal={false} />
         <XAxis type="number" tick={AXIS} unit="%" domain={[0, (max: number) => Math.max(150, Math.ceil(max / 25) * 25)]} />
-        <YAxis type="category" dataKey="name" tick={AXIS} width={110} />
+        <YAxis type="category" dataKey="name" tick={AXIS} width={88} />
         <Tooltip {...TT} formatter={(v) => [`${v}% of normal`]} />
         <ReferenceLine x={100} stroke="#444" strokeDasharray="3 3" />
         <Bar isAnimationActive={false} dataKey="pct" radius={[0, 3, 3, 0]} barSize={14}>
@@ -70,7 +70,7 @@ export function RiverLevelChart({ data, moderate, high, bankfull }: { data: { la
   const max = Math.max(bankfull + 0.5, ...data.map((d) => d.observed ?? d.forecast ?? 0));
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <LineChart data={data} margin={{ top: 8, right: 70, left: -16, bottom: 0 }}>
+      <LineChart data={data} margin={{ top: 8, right: 56, left: -16, bottom: 0 }}>
         {GRID}
         <XAxis dataKey="label" tick={AXIS} minTickGap={30} />
         <YAxis tick={AXIS} domain={[0, Math.ceil(max)]} />
