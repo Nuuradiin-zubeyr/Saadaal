@@ -4,8 +4,9 @@ Clickable prototype of **SAADAAL**, the National Climate Intelligence and Early 
 Decision-Support Platform for Somalia. Built with **Next.js 16 (App Router) + TypeScript +
 Tailwind**, with a **PostgreSQL** schema (Prisma 7) ready for real data.
 
-> Every number in this prototype is synthetic sample data. It is not a real measurement and
-> must not be used for decisions. SAADAAL does not issue official warnings.
+> Rainfall figures are CHIRPS v3 estimates aggregated to OCHA COD-AB boundaries.
+> Other figures are synthetic sample data for design review and must not be used
+> for decisions. SAADAAL does not issue official warnings.
 
 ## Pages (the eight core components + data sources)
 
@@ -65,11 +66,11 @@ source (CHIRPS, NOAA, Open-Meteo, SWALIM ...)
 
 ### Things to replace before real use
 
-1. **Boundaries.** `public/geo/som_adm1.geojson` is a simplified placeholder (Natural
-   Earth). The five northern regions are approximate. Replace with the OCHA COD-AB admin1
-   file (properties `pcode`, `name`) and add admin2 for district maps.
-2. **District list.** `src/lib/mock/reference.ts` lists 75 example districts with
-   placeholder P-codes. Load the official 91-district COD-AB table instead.
+1. **Rainfall.** `scripts/adapters/chirps_v3.py` downloads CHIRPS v3 dekadal GeoTIFFs,
+   averages them over the COD-AB polygons, and writes `data/chirps/rainfall_dekad.json`.
+   The default mock repository reads that file for `rainfall_dekad`.
+2. **Boundaries.** Region outlines and district lists now come from OCHA COD-AB
+   (`data/codab/`, `public/geo/som_adm1.geojson`).
 3. **River thresholds and station coordinates** are sample values.
 4. **Warnings, outlooks and food insecurity data** are labelled samples.
 
@@ -78,7 +79,7 @@ source (CHIRPS, NOAA, Open-Meteo, SWALIM ...)
 ```
 prisma/schema.prisma          database schema
 prisma/seed.ts                reference + sample data loader
-scripts/adapters/             data-source adapters (Open-Meteo example)
+scripts/adapters/             data-source adapters (CHIRPS v3, Open-Meteo example)
 src/app/                      pages and API routes (/api/series, /api/regions)
 src/components/               UI, charts (Recharts), map (Leaflet)
 src/lib/data/                 repository interface, mock + PostgreSQL implementations

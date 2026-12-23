@@ -28,7 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           mode={repo.mode}
           banner={repo.mode === "mock" ? (
             <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 sm:px-6 lg:px-8">
-              <strong>Prototype.</strong> All figures are synthetic sample data for design review. They are not real measurements and must not be used for decisions.
+              <strong>Prototype.</strong> Rainfall figures are CHIRPS v3 estimates. Other figures are synthetic sample data for design review and must not be used for decisions.
             </div>
           ) : null}
         >

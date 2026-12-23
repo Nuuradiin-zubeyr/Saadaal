@@ -14,9 +14,11 @@ export interface MapLayer {
   period: string;
   legend: { color: string; label: string }[];
   values: Record<string, { color: string; label: string; value: number | null }>;
+  districtValues?: Record<string, { color: string; label: string }>;
+  sample?: boolean;
 }
 
-export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]; regions: Region[]; districts: (District & { mm: number | null; pct: number | null })[] }) {
+export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]; regions: Region[]; districts: (District & { mm: number | null; pct: number | null; dekadMm: number | null; dekadPct: number | null })[] }) {
   const [layerId, setLayerId] = useState(layers[0].id);
   const [selected, setSelected] = useState<string | null>(null);
   const layer = layers.find((l) => l.id === layerId)!;
@@ -34,10 +36,11 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
             </button>
           ))}
         </div>
-        <RegionMap values={layer.values} selected={selected} onSelect={setSelected} height={560} layerKey={layer.id} />
+        <RegionMap values={layer.values} districtValues={layer.districtValues} selected={selected} onSelect={setSelected} height={560} layerKey={layer.id} />
+        <p className="mt-2 text-[11px] text-neutral-500">{layer.districtValues ? "Hover a region for its value. Click a region to inspect it and its districts." : "Hover a region for its value. Click a region to inspect it."}</p>
         <div className="mt-3"><Legend items={layer.legend} /></div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500">
-          <KindBadge kind={layer.indicator.kind} /><SampleBadge />
+          <KindBadge kind={layer.indicator.kind} />{layer.sample !== false && <SampleBadge />}
           <span>Source: <span className="font-medium text-neutral-700">{layer.sourceName}</span></span>
           <span>Period: {layer.period}</span>
           {layer.resolution && <span>Resolution: {layer.resolution}</span>}
@@ -78,22 +81,26 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
                 <div key={l.id} className="flex justify-between gap-2"><span className="text-neutral-500">{l.name}</span><span className="text-right">{l.values[region.pcode]?.label ?? "–"}</span></div>
               ))}
             </div>
-            <h3 className="mt-5 text-sm font-semibold">Districts · season-to-date rainfall</h3>
-            <p className="text-[11px] text-neutral-500">Aggregated from a ~5 km grid. Not a district measurement.</p>
+            <h3 className="mt-5 text-sm font-semibold">Districts · {layer.id === "dekad" ? "latest dekad rainfall" : "season-to-date rainfall"}</h3>
+            <p className="text-[11px] text-neutral-500">CHIRPS v3 average over each COD-AB district. Not a station measurement.</p>
             <TableScroll>
             <table className="w-full min-w-[16rem] text-sm">
               <thead className="text-left text-[11px] uppercase text-neutral-500"><tr><th className="py-1">District</th><th className="text-right">mm</th><th className="text-right">% normal</th></tr></thead>
               <tbody className="divide-y divide-neutral-100">
-                {regionDistricts.map((d) => (
+                {regionDistricts.map((d) => {
+                  const mm = layer.id === "dekad" ? d.dekadMm : d.mm;
+                  const pct = layer.id === "dekad" ? d.dekadPct : d.pct;
+                  return (
                   <tr key={d.pcode}>
                     <td className="py-1">{d.name}</td>
-                    <td className="text-right tabular-nums">{d.mm == null ? "–" : fmtNum(d.mm)}</td>
+                    <td className="text-right tabular-nums">{mm == null ? "–" : fmtNum(mm, layer.id === "dekad" ? 1 : 0)}</td>
                     <td className="text-right tabular-nums">
-                      <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle ring-1 ring-black/10" style={{ background: anomalyColor(d.pct) }} />
-                      {d.pct == null ? "–" : `${Math.round(d.pct)}%`}
+                      <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle ring-1 ring-black/10" style={{ background: anomalyColor(pct) }} />
+                      {pct == null ? "–" : `${Math.round(pct)}%`}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             </TableScroll>

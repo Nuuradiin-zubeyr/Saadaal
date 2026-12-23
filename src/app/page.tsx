@@ -33,6 +33,7 @@ export default async function OverviewPage() {
   const natSeason = national.filter((r) => r.periodStart >= season.start);
   const natPct = pctOfNormal(natSeason.reduce((a, b) => a + b.value, 0), natSeason.reduce((a, b) => a + (b.baseline ?? 0), 0));
   const lastDekad = national.at(-1);
+  const rainEnd = lastDekad?.periodEnd ?? asOf;
   const lastOni = oni.at(-1);
   const enso = lastOni ? ensoState(lastOni.value) : null;
   const activeWarnings = warnings.filter((w) => w.status === "ACTIVE");
@@ -69,7 +70,7 @@ export default async function OverviewPage() {
           right={<Link href="/map" className="text-xs font-medium text-[var(--brand-2)] hover:underline">Open risk map →</Link>}>
           <RegionMap values={mapValues} height={420} layerKey="overview" />
           <div className="mt-3"><Legend items={ANOMALY_CLASSES} title="% of normal" /></div>
-          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} period={`${fmtDate(season.start)} – ${fmtDate(asOf)}`} />
+          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} sample={false} period={`${fmtDate(season.start)} – ${fmtDate(rainEnd)}`} />
         </Card>
         <Card className="lg:col-span-2" title="Regions ranked by season-to-date rainfall" subtitle="Driest first">
           <PercentOfNormalBars rows={[...regionPct].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))} />
@@ -80,7 +81,7 @@ export default async function OverviewPage() {
         <Card className="lg:col-span-3" title="National dekadal rainfall, last 12 months" subtitle="Area-average estimate against the long-term mean"
           right={<Link href="/rainfall" className="text-xs font-medium text-[var(--brand-2)] hover:underline">Rainfall monitoring →</Link>}>
           <RainfallVsNormal data={national.map((r) => ({ label: dekadLabel(r.periodStart), value: r.value, baseline: r.baseline ?? null }))} />
-          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} />
+          <SourceTag indicator={ind("rainfall_dekad")} source={src("chirps")} sample={false} />
         </Card>
         <Card className="lg:col-span-2" title="Active warnings from competent institutions" right={<SampleBadge />}>
           <ul className="space-y-3">

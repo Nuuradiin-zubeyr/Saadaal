@@ -49,3 +49,19 @@ canvas {
 .leaflet-container img {
   max-width: none;
 }
+
+.leaflet-tooltip.region-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #16343a;
+  font-size: 10px;
+  font-weight: 650;
+  padding: 0;
+  text-shadow: 0 0 3px #fff, 0 0 4px #fff, 1px 1px 0 #fff;
+  white-space: nowrap;
+}
+
+.leaflet-tooltip.region-label::before {
+  display: none;
+}

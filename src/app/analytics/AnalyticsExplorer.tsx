@@ -141,7 +141,7 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
           )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500">
-          <KindBadge kind={indicator.kind} /><SampleBadge />
+          <KindBadge kind={indicator.kind} />{indicatorKey !== "rainfall_dekad" && <SampleBadge />}
           <span>Source: <span className="font-medium text-neutral-700">{sources.find((s) => s.key === indicator.sourceKey)?.name}</span></span>
           <span>Frequency: {indicator.frequency}</span>
           <span className="basis-full">Limitations: {indicator.limitations}</span>

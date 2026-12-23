@@ -30,10 +30,11 @@ const pick = (classes: { max: number; color: string }[], v: number) => classes.f
 export default async function MapPage() {
   const asOf = await repo.getAsOf();
   const season = currentSeason(asOf);
-  const [regions, districts, indicators, sources, seasonR, seasonD, dekadR, ndvi, asi, ipc, ipcPop, fc] = await Promise.all([
+  const [regions, districts, indicators, sources, seasonR, seasonD, dekadR, dekadD, ndvi, asi, ipc, ipcPop, fc] = await Promise.all([
     repo.getRegions(), repo.getDistricts(), repo.getIndicators(), repo.getDataSources(),
     repo.getWindow("rainfall_dekad", "REGION", season.start), repo.getWindow("rainfall_dekad", "DISTRICT", season.start),
-    repo.getLatest("rainfall_dekad", "REGION"), repo.getLatest("ndvi_anomaly", "REGION"), repo.getLatest("asi", "REGION"),
+    repo.getLatest("rainfall_dekad", "REGION"), repo.getLatest("rainfall_dekad", "DISTRICT"),
+    repo.getLatest("ndvi_anomaly", "REGION"), repo.getLatest("asi", "REGION"),
     repo.getLatest("ipc_phase", "REGION"), repo.getLatest("ipc_pop_p3plus", "REGION"),
     repo.getWindow("precip_forecast_daily", "REGION", asOf),
   ]);
@@ -46,23 +47,34 @@ export default async function MapPage() {
   const cumR = cumulative(seasonR);
   const cumD = cumulative(seasonD);
   const fcSum = cumulative(fc);
+  const rainEnd = seasonR.at(-1)?.periodEnd ?? dekadR[0]?.periodEnd ?? asOf;
+  const districtSeason = Object.fromEntries(districts.map((d) => {
+    const c = cumD.get(d.pcode); const p = c ? pctOfNormal(c.value, c.baseline) : null;
+    return [d.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${Math.round(p)}% of normal · ${fmtNum(c!.value)} mm` }];
+  }));
+  const districtDekad = Object.fromEntries(dekadD.map((o) => {
+    const p = pctOfNormal(o.value, o.baseline);
+    return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 1)} mm (normal ${fmtNum(o.baseline ?? 0, 1)} mm)` }];
+  }));
 
   const layers: MapLayer[] = [
     {
-      id: "season", name: "Season-to-date rainfall (% of normal)", ...meta("rainfall_dekad"), legend: ANOMALY_CLASSES,
-      period: `${season.title}, ${fmtDate(season.start)} – ${fmtDate(asOf)}`,
+      id: "season", name: "Season-to-date rainfall (% of normal)", ...meta("rainfall_dekad"), sample: false, legend: ANOMALY_CLASSES,
+      period: `${season.title}, ${fmtDate(season.start)} – ${fmtDate(rainEnd)}`,
       values: Object.fromEntries(regions.map((r) => {
         const c = cumR.get(r.pcode); const p = c ? pctOfNormal(c.value, c.baseline) : null;
         return [r.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${Math.round(p)}% of normal · ${fmtNum(c!.value)} mm`, value: p }];
       })),
+      districtValues: districtSeason,
     },
     {
-      id: "dekad", name: "Latest dekad rainfall (% of normal)", ...meta("rainfall_dekad"), legend: ANOMALY_CLASSES,
+      id: "dekad", name: "Latest dekad rainfall (% of normal)", ...meta("rainfall_dekad"), sample: false, legend: ANOMALY_CLASSES,
       period: dekadR[0] ? dekadLabel(dekadR[0].periodStart) : "",
       values: Object.fromEntries(dekadR.map((o) => {
         const p = pctOfNormal(o.value, o.baseline);
         return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 1)} mm (normal ${fmtNum(o.baseline ?? 0, 1)} mm)`, value: p }];
       })),
+      districtValues: districtDekad,
     },
     {
       id: "forecast", name: "Forecast rainfall, next 7 days", ...meta("precip_forecast_daily"), legend: FC_CLASSES,
@@ -92,7 +104,14 @@ export default async function MapPage() {
 
   const districtRows = districts.map((d) => {
     const c = cumD.get(d.pcode);
-    return { ...d, mm: c?.value ?? null, pct: c ? pctOfNormal(c.value, c.baseline) : null };
+    const latest = dekadD.find((o) => o.areaCode === d.pcode);
+    return {
+      ...d,
+      mm: c?.value ?? null,
+      pct: c ? pctOfNormal(c.value, c.baseline) : null,
+      dekadMm: latest?.value ?? null,
+      dekadPct: latest ? pctOfNormal(latest.value, latest.baseline) : null,
+    };
   });
 
   return (
@@ -103,7 +122,7 @@ export default async function MapPage() {
       <MapExplorer layers={layers} regions={regions} districts={districtRows} />
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Note>Geographic display does not mean every dataset has district-level accuracy. Each layer keeps its original spatial resolution and limitations, shown under the map.</Note>
-        <Note title="Placeholder boundaries">The prototype uses simplified public-domain boundaries. The five northern regions (dashed outline) are approximate. Load the OCHA COD-AB admin1/admin2 files to replace them.</Note>
+        <Note title="Boundaries">Region and district outlines are OCHA COD-AB. Rainfall layers use CHIRPS v3 estimates averaged over those polygons through {fmtDate(rainEnd)}. Forecast, vegetation and food-insecurity layers remain sample data.</Note>
       </div>
     </>
   );

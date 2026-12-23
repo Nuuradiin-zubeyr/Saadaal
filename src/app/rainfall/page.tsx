@@ -52,13 +52,13 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
 
       <Card className="mt-6" title={`Dekadal rainfall, ${areaName}, last 2 years`} subtitle="Bars: estimate for each dekad. Dashed line: long-term mean for that dekad.">
         <RainfallVsNormal data={series.map((r) => ({ label: dekadLabel(r.periodStart), value: r.value, baseline: r.baseline ?? null }))} height={300} />
-        <SourceTag indicator={ind} source={src} period={series[0] ? `${fmtDate(series[0].periodStart)} – ${fmtDate(series.at(-1)!.periodEnd)}` : undefined} />
+        <SourceTag indicator={ind} source={src} sample={false} period={series[0] ? `${fmtDate(series[0].periodStart)} – ${fmtDate(series.at(-1)!.periodEnd)}` : undefined} />
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title={`Regional summary, ${season.title}`} subtitle="Season-to-date rainfall as percent of normal">
           <PercentOfNormalBars rows={rows} />
-          <SourceTag indicator={ind} source={src} />
+          <SourceTag indicator={ind} source={src} sample={false} />
         </Card>
         {isRegion ? (
           <Card title={`Districts of ${areaName}`} subtitle="District aggregation of gridded estimates, where technically supported">
@@ -80,7 +80,7 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
             </TableScroll>
-            <SourceTag indicator={ind} source={src} />
+            <SourceTag indicator={ind} source={src} sample={false} />
           </Card>
         ) : (
           <Card title="District detail" subtitle="Choose a region at the top of the page to see its districts.">
@@ -88,7 +88,7 @@ export default async function RainfallPage({ searchParams }: { searchParams: Pro
           </Card>
         )}
       </div>
-      <div className="mt-6"><Note>Rainfall values here are satellite-based estimates (CHIRPS), not direct observations from ground weather stations.</Note></div>
+      <div className="mt-6"><Note>Rainfall values are CHIRPS v3 satellite-station estimates averaged over OCHA COD-AB boundaries, compared with the 1991–2020 mean for the same dekad. They are not direct observations from ground weather stations. The latest dekad may be preliminary until the monthly final release.</Note></div>
     </>
   );
 }

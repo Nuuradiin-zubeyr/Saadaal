@@ -211,9 +211,8 @@ export function generateMockData(asOfDate = new Date()): MockDataset {
 
   // ---------- ingestion runs (SAMPLE) ----------
   const runs: IngestionRun[] = [
-    { sourceKey: "chirps", startedAt: day(-1), finishedAt: day(-1), status: "success", rowsWritten: 93, message: "Dekad aggregated to regions and districts (sample)" },
-    { sourceKey: "chirps", startedAt: day(-11), finishedAt: day(-11), status: "success", rowsWritten: 93, message: null },
-    { sourceKey: "ocha_codab", startedAt: day(-60), finishedAt: day(-60), status: "success", rowsWritten: 109, message: "Boundaries loaded (placeholder geometry)" },
+    { sourceKey: "chirps", startedAt: day(-1), finishedAt: day(-1), status: "success", rowsWritten: 93, message: "Replaced at runtime by the CHIRPS v3 ingest" },
+    { sourceKey: "ocha_codab", startedAt: day(-60), finishedAt: day(-60), status: "success", rowsWritten: 110, message: "COD-AB admin1/admin2 loaded" },
     { sourceKey: "open_meteo", startedAt: day(0), finishedAt: null, status: "running", rowsWritten: 0, message: "Adapter not built yet (sample)" },
     { sourceKey: "swalim", startedAt: day(-2), finishedAt: day(-2), status: "failed", rowsWritten: 0, message: "No data-sharing arrangement yet (sample)" },
   ];

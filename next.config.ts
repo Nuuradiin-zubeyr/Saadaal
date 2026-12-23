@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // prototype keeps the classic rendering model. Cache Components can be
   // adopted later once real data and caching rules are known.
   cacheComponents: false,
+  // CHIRPS rainfall is read from disk at request time; include it in the Vercel server bundle.
+  outputFileTracingIncludes: {
+    "/*": ["./data/chirps/rainfall_dekad.json"],
+  },
   turbopack: {
     rules: {
       "*.css": {

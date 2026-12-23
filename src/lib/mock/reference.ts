@@ -1,18 +1,18 @@
 // Reference data used by the prototype (and by prisma/seed.ts).
-// Region P-codes follow the OCHA COD-AB convention (SO11..SO28).
-// District list and district P-codes are PLACEHOLDERS: replace them with the
-// official COD-AB admin2 table (91 districts) when loading real data.
+// Region P-codes follow the OCHA COD-AB source identifiers (SO11..SO28).
+// Districts are the official COD-AB admin2 list (91 districts).
 
 import type { DataSource, District, Indicator, Region, RiverStation } from "../types";
+import { CODAB_DISTRICTS } from "./codab-districts";
 
 type Zone = "northwest" | "northeast" | "central" | "south";
 
 export const REGION_META: (Region & { zone: Zone; annualMm: number; population: number })[] = [
-  { pcode: "SO11", name: "Awdal", approximateBoundary: true, zone: "northwest", annualMm: 350, population: 673000 },
-  { pcode: "SO12", name: "Woqooyi Galbeed", approximateBoundary: true, zone: "northwest", annualMm: 400, population: 1243000 },
-  { pcode: "SO13", name: "Togdheer", approximateBoundary: true, zone: "northwest", annualMm: 250, population: 721000 },
-  { pcode: "SO14", name: "Sool", approximateBoundary: true, zone: "northeast", annualMm: 180, population: 327000 },
-  { pcode: "SO15", name: "Sanaag", approximateBoundary: true, zone: "northeast", annualMm: 200, population: 545000 },
+  { pcode: "SO11", name: "Awdal", approximateBoundary: false, zone: "northwest", annualMm: 350, population: 673000 },
+  { pcode: "SO12", name: "Woqooyi Galbeed", approximateBoundary: false, zone: "northwest", annualMm: 400, population: 1243000 },
+  { pcode: "SO13", name: "Togdheer", approximateBoundary: false, zone: "northwest", annualMm: 250, population: 721000 },
+  { pcode: "SO14", name: "Sool", approximateBoundary: false, zone: "northeast", annualMm: 180, population: 327000 },
+  { pcode: "SO15", name: "Sanaag", approximateBoundary: false, zone: "northeast", annualMm: 200, population: 545000 },
   { pcode: "SO16", name: "Bari", approximateBoundary: false, zone: "northeast", annualMm: 120, population: 730000 },
   { pcode: "SO17", name: "Nugaal", approximateBoundary: false, zone: "northeast", annualMm: 150, population: 393000 },
   { pcode: "SO18", name: "Mudug", approximateBoundary: false, zone: "central", annualMm: 200, population: 717000 },
@@ -30,30 +30,7 @@ export const REGION_META: (Region & { zone: Zone; annualMm: number; population: 
 
 export const REGIONS: Region[] = REGION_META.map(({ pcode, name, approximateBoundary }) => ({ pcode, name, approximateBoundary }));
 
-const DISTRICT_NAMES: Record<string, string[]> = {
-  SO11: ["Borama", "Baki", "Lughaye", "Zeylac"],
-  SO12: ["Hargeysa", "Berbera", "Gebiley"],
-  SO13: ["Burco", "Owdweyne", "Buuhoodle", "Sheikh"],
-  SO14: ["Laas Caanood", "Caynabo", "Taleex", "Xudun"],
-  SO15: ["Ceerigaabo", "Ceel Afweyn", "Laasqoray", "Badhan"],
-  SO16: ["Bossaso", "Qardho", "Iskushuban", "Caluula", "Qandala", "Bandarbeyla"],
-  SO17: ["Garoowe", "Eyl", "Burtinle"],
-  SO18: ["Gaalkacyo", "Hobyo", "Jariiban", "Goldogob", "Xarardheere"],
-  SO19: ["Dhuusamarreeb", "Cadaado", "Cabudwaaq", "Ceelbuur", "Ceeldheer"],
-  SO20: ["Beledweyne", "Bulo Burto", "Jalalaqsi"],
-  SO21: ["Jowhar", "Balcad", "Cadale", "Adan Yabaal"],
-  SO22: ["Banadir"],
-  SO23: ["Afgooye", "Marka", "Baraawe", "Qoryooley", "Kurtunwaarey", "Sablaale", "Wanla Weyn"],
-  SO24: ["Baydhaba", "Buur Hakaba", "Diinsoor", "Qansax Dheere"],
-  SO25: ["Xudur", "Waajid", "Tayeeglow", "Ceel Barde", "Rab Dhuure"],
-  SO26: ["Garbahaarey", "Baardheere", "Belet Xaawo", "Doolow", "Luuq", "Ceel Waaq"],
-  SO27: ["Bu'aale", "Jilib", "Saakow"],
-  SO28: ["Kismaayo", "Jamaame", "Badhaadhe", "Afmadow"],
-};
-
-export const DISTRICTS: District[] = Object.entries(DISTRICT_NAMES).flatMap(([regionPcode, names]) =>
-  names.map((name, i) => ({ pcode: `${regionPcode}${String(i + 1).padStart(2, "0")}`, name, regionPcode })),
-);
+export const DISTRICTS: District[] = CODAB_DISTRICTS;
 
 export const RIVER_STATIONS: RiverStation[] = [
   { code: "SHB-BLW", name: "Beledweyne", river: "Shabelle", regionPcode: "SO20", lat: 4.74, lon: 45.2, moderateLevel: 6.5, highLevel: 7.5, bankfullLevel: 8.3 },
@@ -71,7 +48,7 @@ export const DATA_SOURCES: DataSource[] = [
   {
     key: "chirps", name: "CHIRPS", organization: "Climate Hazards Center, UC Santa Barbara", url: "https://www.chc.ucsb.edu/data/chirps",
     description: "Climate Hazards Group InfraRed Precipitation with Station data. Gridded rainfall estimates for monitoring and historical analysis.",
-    status: "IN_DEVELOPMENT", statusNote: "Development has included CHIRPS v3.0 Africa GeoTIFF data and district-level aggregation.",
+    status: "CONNECTED", statusNote: "CHIRPS v3.0 dekadal GeoTIFFs aggregated to COD-AB national, regional and district polygons. Baseline is the 1991-2020 mean for the same dekad.",
     spatialResolution: "0.05° grid (~5 km)", temporalResolution: "Dekadal / monthly", licence: "CC0 / public domain",
   },
   {
@@ -101,7 +78,7 @@ export const DATA_SOURCES: DataSource[] = [
   {
     key: "ocha_codab", name: "OCHA COD-AB (Administrative Boundaries)", organization: "OCHA / HDX", url: "https://data.humdata.org/",
     description: "Common Operational Datasets - Administrative Boundaries for Somalia (18 regions, 91 districts in the referenced version).",
-    status: "IN_DEVELOPMENT", statusNote: "COD-AB framework referenced in development; other OCHA products require verification.",
+    status: "CONNECTED", statusNote: "OCHA COD-AB Somalia admin1 and admin2 boundaries loaded from HDX (18 regions, 91 districts).",
     spatialResolution: "Admin 0/1/2 polygons", temporalResolution: "Static (versioned)", licence: "CC BY-IGO",
   },
   {
@@ -134,7 +111,7 @@ export const INDICATORS: Indicator[] = [
   {
     key: "rainfall_dekad", name: "Dekadal rainfall", unit: "mm", kind: "ESTIMATE", frequency: "dekadal", sourceKey: "chirps",
     description: "Total rainfall per 10-day period (dekad), area-averaged from the CHIRPS grid. Baseline is the long-term mean for the same dekad.",
-    limitations: "Satellite-based estimate blended with limited station data; not a direct ground observation. Area averages hide local variation.",
+    limitations: "Satellite-based estimate blended with station data; not a direct ground observation. Area averages hide local variation. Latest dekads may be preliminary until the monthly final release.",
   },
   {
     key: "ndvi_anomaly", name: "Vegetation condition (NDVI anomaly)", unit: "index", kind: "INDEX", frequency: "monthly", sourceKey: "fao",
