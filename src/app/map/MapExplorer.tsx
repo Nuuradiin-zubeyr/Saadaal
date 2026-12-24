@@ -82,7 +82,7 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
               ))}
             </div>
             <h3 className="mt-5 text-sm font-semibold">Districts · {layer.id === "dekad" ? "latest dekad rainfall" : "season-to-date rainfall"}</h3>
-            <p className="text-[11px] text-neutral-500">CHIRPS v3 average over each COD-AB district. Not a station measurement.</p>
+            <p className="text-[11px] text-neutral-500">Unweighted CHIRPS v3.0 cell mean over each COD-AB district. Not a station measurement. Latest dekad is CHIRPS Preliminary.</p>
             <TableScroll>
             <table className="w-full min-w-[16rem] text-sm">
               <thead className="text-left text-[11px] uppercase text-neutral-500"><tr><th className="py-1">District</th><th className="text-right">mm</th><th className="text-right">% normal</th></tr></thead>
@@ -93,10 +93,10 @@ export function MapExplorer({ layers, regions, districts }: { layers: MapLayer[]
                   return (
                   <tr key={d.pcode}>
                     <td className="py-1">{d.name}</td>
-                    <td className="text-right tabular-nums">{mm == null ? "–" : fmtNum(mm, layer.id === "dekad" ? 1 : 0)}</td>
+                    <td className="text-right tabular-nums">{mm == null ? "–" : fmtNum(mm, 2)}</td>
                     <td className="text-right tabular-nums">
                       <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle ring-1 ring-black/10" style={{ background: anomalyColor(pct) }} />
-                      {pct == null ? "–" : `${Math.round(pct)}%`}
+                      {pct == null ? "–" : `${pct.toFixed(2)}%`}
                     </td>
                   </tr>
                   );

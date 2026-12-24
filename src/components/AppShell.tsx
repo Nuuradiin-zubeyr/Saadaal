@@ -2,6 +2,7 @@
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Sidebar } from "@/components/Sidebar";
 
 export function AppShell({ mode, banner, children }: { mode: string; banner?: ReactNode; children: ReactNode }) {
@@ -32,15 +33,18 @@ export function AppShell({ mode, banner, children }: { mode: string; banner?: Re
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-[1100] flex h-16 items-center justify-between gap-3 bg-[var(--brand)] px-4 text-white lg:hidden">
-          <div className="min-w-0">
-            <div className="text-base font-bold tracking-[0.18em]">SAADAAL</div>
-            <div className="truncate text-[11px] text-teal-100/80">Climate Intelligence · Somalia</div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BrandLogo size={36} />
+            <div className="min-w-0">
+              <div className="text-base font-bold tracking-[0.18em]">SAADAAL</div>
+              <div className="truncate text-[11px] text-teal-100/80">Climate Intelligence · Somalia</div>
+            </div>
           </div>
           <button type="button" className="rounded-lg p-2 hover:bg-white/10" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </header>
-        {banner}
+        {path === "/rainfall" || path.startsWith("/rainfall/") ? null : banner}
         <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>

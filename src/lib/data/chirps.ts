@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Observation } from "../types";
 
+export interface ChirpsPeriod {
+  periodStart: string;
+  periodEnd: string;
+  product: "final" | "preliminary";
+}
+
 export interface ChirpsMeta {
   product: string;
   organization: string;
@@ -17,6 +23,7 @@ export interface ChirpsMeta {
   observationStart: string;
   generatedAt: string;
   rows: number;
+  periods: ChirpsPeriod[];
 }
 
 interface ChirpsFile {
@@ -44,4 +51,17 @@ export function chirpsObservations(): Observation[] {
 
 export function isChirpsRainfall(indicator: string) {
   return indicator === "rainfall_dekad";
+}
+
+export function chirpsProductFor(periodStart: string): ChirpsPeriod["product"] | null {
+  return load().meta.periods.find((p) => p.periodStart === periodStart)?.product ?? null;
+}
+
+/** Verified during the 23 Dec 2026 audit: CHIRPS cells touching COD-AB Somalia admin0. */
+export const CHIRPS_NATIONAL_CELLS = 21402;
+
+export function chirpsProductLabel(product: ChirpsPeriod["product"] | null | undefined) {
+  if (product === "preliminary") return "CHIRPS Preliminary";
+  if (product === "final") return "CHIRPS Final";
+  return "CHIRPS product unknown";
 }

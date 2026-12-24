@@ -48,7 +48,7 @@ export const DATA_SOURCES: DataSource[] = [
   {
     key: "chirps", name: "CHIRPS", organization: "Climate Hazards Center, UC Santa Barbara", url: "https://www.chc.ucsb.edu/data/chirps",
     description: "Climate Hazards Group InfraRed Precipitation with Station data. Gridded rainfall estimates for monitoring and historical analysis.",
-    status: "CONNECTED", statusNote: "CHIRPS v3.0 dekadal GeoTIFFs aggregated to COD-AB national, regional and district polygons. Baseline is the 1991-2020 mean for the same dekad.",
+    status: "CONNECTED", statusNote: "CHIRPS v3.0 dekadal GeoTIFFs. Unweighted mean of CHIRPS cells touching each OCHA COD-AB polygon. National mask: 21,402 cells. Baseline is the 1991–2020 mean for the same dekad. October–November 2026 is CHIRPS Final; D1 December 2026 is CHIRPS Preliminary. Static extract, not a live API.",
     spatialResolution: "0.05° grid (~5 km)", temporalResolution: "Dekadal / monthly", licence: "CC0 / public domain",
   },
   {
@@ -110,8 +110,8 @@ export const DATA_SOURCES: DataSource[] = [
 export const INDICATORS: Indicator[] = [
   {
     key: "rainfall_dekad", name: "Dekadal rainfall", unit: "mm", kind: "ESTIMATE", frequency: "dekadal", sourceKey: "chirps",
-    description: "Total rainfall per 10-day period (dekad), area-averaged from the CHIRPS grid. Baseline is the long-term mean for the same dekad.",
-    limitations: "Satellite-based estimate blended with station data; not a direct ground observation. Area averages hide local variation. Latest dekads may be preliminary until the monthly final release.",
+    description: "Total rainfall per 10-day period (dekad), as the unweighted mean of CHIRPS v3.0 cells touching the COD-AB polygon. Baseline is the 1991–2020 mean for the same dekad.",
+    limitations: "Satellite-based estimate blended with station data; not a direct ground observation. Unweighted cell means hide local variation. D1 December 2026 is CHIRPS Preliminary until the monthly final release.",
   },
   {
     key: "ndvi_anomaly", name: "Vegetation condition (NDVI anomaly)", unit: "index", kind: "INDEX", frequency: "monthly", sourceKey: "fao",

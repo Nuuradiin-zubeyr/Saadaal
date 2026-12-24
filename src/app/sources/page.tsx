@@ -1,15 +1,20 @@
 import { repo } from "@/lib/data";
-import { fmtDate } from "@/lib/format";
+import { chirpsMeta } from "@/lib/data/chirps";
+import { fmtDate, fmtUtcDateTime } from "@/lib/format";
 import { AsOf, Card, KindBadge, PageHeader, TableScroll } from "@/components/ui";
+import { RainfallProvenance } from "@/components/RainfallProvenance";
 import { StatusPill } from "@/components/StatusPill";
 
 export default async function SourcesPage() {
   const [asOf, sources, indicators, runs] = await Promise.all([repo.getAsOf(), repo.getDataSources(), repo.getIndicators(), repo.getIngestionRuns()]);
+  const chirps = chirpsMeta();
   return (
     <>
       <PageHeader title="Data Sources & Status" subtitle="Every source the platform uses or plans to use, its integration status, and the indicators it provides. Inclusion here does not mean a source is integrated or operational.">
         <AsOf date={asOf} />
       </PageHeader>
+
+      <div className="mb-4"><RainfallProvenance compact /></div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         {sources.map((s) => (
@@ -20,7 +25,7 @@ export default async function SourcesPage() {
               <div className="min-w-0"><dt className="text-neutral-500">Spatial resolution</dt><dd className="break-words">{s.spatialResolution ?? "–"}</dd></div>
               <div className="min-w-0"><dt className="text-neutral-500">Update frequency</dt><dd className="break-words">{s.temporalResolution ?? "–"}</dd></div>
               <div className="min-w-0"><dt className="text-neutral-500">Licence</dt><dd className="break-words">{s.licence ?? "–"}</dd></div>
-              <div className="min-w-0"><dt className="text-neutral-500">Last update</dt><dd>{s.lastUpdatedAt ? fmtDate(s.lastUpdatedAt) : "–"}</dd></div>
+              <div className="min-w-0"><dt className="text-neutral-500">Last update</dt><dd>{s.key === "chirps" ? `Observations through ${fmtDate(chirps.latestPeriodEnd)}; extract ${fmtUtcDateTime(chirps.generatedAt)}` : s.lastUpdatedAt ? fmtDate(s.lastUpdatedAt) : "–"}</dd></div>
             </dl>
             {indicators.some((i) => i.sourceKey === s.key) && (
               <div className="mt-3 border-t border-neutral-100 pt-2">

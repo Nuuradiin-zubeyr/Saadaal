@@ -1,7 +1,9 @@
 import { repo } from "@/lib/data";
+import { chirpsMeta, chirpsProductFor, chirpsProductLabel } from "@/lib/data/chirps";
 import { currentSeason, cumulative } from "@/lib/analysis";
 import { ANOMALY_CLASSES, IPC, anomalyColor, dekadLabel, fmtDate, fmtNum, pctOfNormal } from "@/lib/format";
-import { AsOf, Note, PageHeader } from "@/components/ui";
+import { Note, PageHeader, RainfallAsOf } from "@/components/ui";
+import { RainfallProvenance } from "@/components/RainfallProvenance";
 import { MapExplorer, type MapLayer } from "./MapExplorer";
 
 const NDVI_CLASSES = [
@@ -29,7 +31,9 @@ const pick = (classes: { max: number; color: string }[], v: number) => classes.f
 
 export default async function MapPage() {
   const asOf = await repo.getAsOf();
-  const season = currentSeason(asOf);
+  const chirps = chirpsMeta();
+  const rainAsOf = chirps.latestPeriodEnd;
+  const season = currentSeason(rainAsOf);
   const [regions, districts, indicators, sources, seasonR, seasonD, dekadR, dekadD, ndvi, asi, ipc, ipcPop, fc] = await Promise.all([
     repo.getRegions(), repo.getDistricts(), repo.getIndicators(), repo.getDataSources(),
     repo.getWindow("rainfall_dekad", "REGION", season.start), repo.getWindow("rainfall_dekad", "DISTRICT", season.start),
@@ -47,32 +51,33 @@ export default async function MapPage() {
   const cumR = cumulative(seasonR);
   const cumD = cumulative(seasonD);
   const fcSum = cumulative(fc);
-  const rainEnd = seasonR.at(-1)?.periodEnd ?? dekadR[0]?.periodEnd ?? asOf;
+  const rainEnd = seasonR.at(-1)?.periodEnd ?? dekadR[0]?.periodEnd ?? rainAsOf;
+  const dekadProduct = dekadR[0] ? chirpsProductFor(dekadR[0].periodStart) : null;
   const districtSeason = Object.fromEntries(districts.map((d) => {
     const c = cumD.get(d.pcode); const p = c ? pctOfNormal(c.value, c.baseline) : null;
-    return [d.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${Math.round(p)}% of normal · ${fmtNum(c!.value)} mm` }];
+    return [d.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${p.toFixed(2)}% of normal · ${fmtNum(c!.value, 2)} mm` }];
   }));
   const districtDekad = Object.fromEntries(dekadD.map((o) => {
     const p = pctOfNormal(o.value, o.baseline);
-    return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 1)} mm (normal ${fmtNum(o.baseline ?? 0, 1)} mm)` }];
+    return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 2)} mm (normal ${fmtNum(o.baseline ?? 0, 2)} mm)` }];
   }));
 
   const layers: MapLayer[] = [
     {
       id: "season", name: "Season-to-date rainfall (% of normal)", ...meta("rainfall_dekad"), sample: false, legend: ANOMALY_CLASSES,
-      period: `${season.title}, ${fmtDate(season.start)} – ${fmtDate(rainEnd)}`,
+      period: `${season.title}, ${fmtDate(season.start)} – ${fmtDate(rainEnd)} · includes CHIRPS Preliminary D1 December 2026`,
       values: Object.fromEntries(regions.map((r) => {
         const c = cumR.get(r.pcode); const p = c ? pctOfNormal(c.value, c.baseline) : null;
-        return [r.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${Math.round(p)}% of normal · ${fmtNum(c!.value)} mm`, value: p }];
+        return [r.pcode, { color: anomalyColor(p), label: p == null ? "No data" : `${p.toFixed(2)}% of normal · ${fmtNum(c!.value, 2)} mm`, value: p }];
       })),
       districtValues: districtSeason,
     },
     {
       id: "dekad", name: "Latest dekad rainfall (% of normal)", ...meta("rainfall_dekad"), sample: false, legend: ANOMALY_CLASSES,
-      period: dekadR[0] ? dekadLabel(dekadR[0].periodStart) : "",
+      period: dekadR[0] ? `${dekadLabel(dekadR[0].periodStart)} · ${fmtDate(dekadR[0].periodStart)} – ${fmtDate(dekadR[0].periodEnd)} · ${chirpsProductLabel(dekadProduct)}` : "",
       values: Object.fromEntries(dekadR.map((o) => {
         const p = pctOfNormal(o.value, o.baseline);
-        return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 1)} mm (normal ${fmtNum(o.baseline ?? 0, 1)} mm)`, value: p }];
+        return [o.areaCode, { color: anomalyColor(p), label: `${fmtNum(o.value, 2)} mm (normal ${fmtNum(o.baseline ?? 0, 2)} mm)`, value: p }];
       })),
       districtValues: districtDekad,
     },
@@ -117,12 +122,16 @@ export default async function MapPage() {
   return (
     <>
       <PageHeader title="National Risk Map" subtitle="Explore available climate and environmental layers by region. Click a region to inspect it and its districts.">
-        <AsOf date={asOf} />
+        <div className="flex flex-wrap items-center gap-2">
+          <RainfallAsOf date={rainAsOf} />
+          <span className="rounded-full bg-white px-3 py-1 text-xs text-neutral-600 ring-1 ring-neutral-200">Sample layers as of {fmtDate(asOf)}</span>
+        </div>
       </PageHeader>
+      <div className="mb-4"><RainfallProvenance compact /></div>
       <MapExplorer layers={layers} regions={regions} districts={districtRows} />
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Note>Geographic display does not mean every dataset has district-level accuracy. Each layer keeps its original spatial resolution and limitations, shown under the map.</Note>
-        <Note title="Boundaries">Region and district outlines are OCHA COD-AB. Rainfall layers use CHIRPS v3 estimates averaged over those polygons through {fmtDate(rainEnd)}. Forecast, vegetation and food-insecurity layers remain sample data.</Note>
+        <Note title="Boundaries">Region and district outlines are OCHA COD-AB. Rainfall layers use the unweighted CHIRPS v3.0 cell mean over those polygons through {fmtDate(rainEnd)}. D1 December 2026 is CHIRPS Preliminary. Forecast, vegetation and food-insecurity layers remain sample data.</Note>
       </div>
     </>
   );

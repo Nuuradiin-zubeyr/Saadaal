@@ -15,7 +15,7 @@ Tailwind**, with a **PostgreSQL** schema (Prisma 7) ready for real data.
 | `/` | 10.1 National Overview | KPI tiles, season-to-date rainfall map, regional ranking, national rainfall chart, active warnings, data status |
 | `/map` | 10.2 National Risk Map | Choropleth with 6 switchable layers, click a region for its districts and all indicators |
 | `/climate` | 10.3 Climate & Drought | ENSO (ONI), seasonal tercile outlook, NDVI anomaly heat-table, agricultural stress |
-| `/rainfall` | 10.4 Rainfall Monitoring | Dekadal rainfall vs long-term mean, national or per region, district aggregation |
+| `/rainfall` | 10.4 Rainfall Monitoring | Dekadal CHIRPS v3.0 rainfall vs 1991–2020 mean, national or per region, district aggregation |
 | `/floods` | 10.5 Flood Information | Juba and Shabelle gauges vs thresholds, 90-day + forecast charts, basin rainfall forecast (kept separate, no invented risk score) |
 | `/warnings` | 10.6 Early-Warning Information | Warnings exactly as published: issuer, dates, validity, status, coverage, filters |
 | `/analytics` | 10.7 Analytics & Trends | Compare up to 3 areas, compare years, table view, CSV download |
@@ -66,9 +66,12 @@ source (CHIRPS, NOAA, Open-Meteo, SWALIM ...)
 
 ### Things to replace before real use
 
-1. **Rainfall.** `scripts/adapters/chirps_v3.py` downloads CHIRPS v3 dekadal GeoTIFFs,
-   averages them over the COD-AB polygons, and writes `data/chirps/rainfall_dekad.json`.
-   The default mock repository reads that file for `rainfall_dekad`.
+1. **Rainfall.** `scripts/adapters/chirps_v3.py` downloads CHIRPS v3.0 dekadal GeoTIFFs,
+   takes the unweighted mean of cells touching each COD-AB polygon, and writes
+   `data/chirps/rainfall_dekad.json`. The default mock repository reads that file for
+   `rainfall_dekad`. Observations currently end on 10 December 2026. October–November
+   2026 is CHIRPS Final; D1 December 2026 is CHIRPS Preliminary. This is a static
+   extract, not a live CHIRPS API.
 2. **Boundaries.** Region outlines and district lists now come from OCHA COD-AB
    (`data/codab/`, `public/geo/som_adm1.geojson`).
 3. **River thresholds and station coordinates** are sample values.

@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, X } from "lucide-react";
 import { MultiLineChart } from "@/components/charts";
 import { KindBadge, SampleBadge } from "@/components/ui";
-import { dekadLabel, fmtNum } from "@/lib/format";
+import { dekadLabel, fmtDate, fmtNum } from "@/lib/format";
 import type { District, Indicator, Observation, Region } from "@/lib/types";
 
 const COLORS = ["#257de0", "#f47230", "#00b894"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export function AnalyticsExplorer({ asOf, regions, districts, indicators, sources }: {
-  asOf: string; regions: Region[]; districts: District[]; indicators: Indicator[]; sources: { key: string; name: string }[];
+export function AnalyticsExplorer({ asOf, rainAsOf, regions, districts, indicators, sources }: {
+  asOf: string; rainAsOf: string; regions: Region[]; districts: District[]; indicators: Indicator[]; sources: { key: string; name: string }[];
 }) {
   const [indicatorKey, setIndicatorKey] = useState("rainfall_dekad");
   const [areas, setAreas] = useState<string[]>(["SO"]);
@@ -20,7 +20,8 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
   const indicator = indicators.find((i) => i.key === indicatorKey)!;
   const isGlobal = indicatorKey === "enso_oni";
   const hasDistricts = indicatorKey === "rainfall_dekad";
-  const from = useMemo(() => `${+asOf.slice(0, 4) - years}${asOf.slice(4)}`, [asOf, years]);
+  const seriesAsOf = indicatorKey === "rainfall_dekad" ? rainAsOf : asOf;
+  const from = useMemo(() => `${+seriesAsOf.slice(0, 4) - years}${seriesAsOf.slice(4)}`, [seriesAsOf, years]);
 
   const areaName = (c: string) => c === "SO" ? "Somalia (national)" : c === "GLOBAL" ? "Niño 3.4 region" : regions.find((r) => r.pcode === c)?.name ?? districts.find((d) => d.pcode === c)?.name ?? c;
   const effectiveAreas = isGlobal ? ["GLOBAL"] : areas;
@@ -56,7 +57,7 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
       byYear.get(y)![m].push(o.value);
     }
     const ys = [...byYear.keys()].sort().slice(-3);
-    const agg = (v: number[]) => !v.length ? null : indicatorKey === "rainfall_dekad" ? Math.round(v.reduce((a, b) => a + b, 0) * 10) / 10 : Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100;
+    const agg = (v: number[]) => !v.length ? null : indicatorKey === "rainfall_dekad" ? Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100 : Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100;
     return { keys: ys.map(String), rows: MONTHS.map((m, i) => Object.fromEntries([["label", m], ...ys.map((y) => [String(y), agg(byYear.get(y)![i])])])) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -118,7 +119,7 @@ export function AnalyticsExplorer({ asOf, regions, districts, indicators, source
 
       <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-sm font-semibold">{indicator.name} <span className="font-normal text-neutral-500">({indicator.unit})</span></h2>
-        <p className="mt-0.5 text-xs text-neutral-500">{indicator.description}</p>
+        <p className="mt-0.5 text-xs text-neutral-500">{indicator.description}{indicatorKey === "rainfall_dekad" ? ` Observations through ${fmtDate(rainAsOf)}. D1 December 2026 is CHIRPS Preliminary.` : ""}</p>
         <div className="mt-4">
           {view === "series" && <MultiLineChart data={seriesRows} keys={effectiveAreas.map(areaName)} unit={indicator.unit} />}
           {view === "years" && (

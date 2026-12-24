@@ -74,7 +74,7 @@ export const mockRepository: Repository = {
         finishedAt: meta.generatedAt,
         status: "success" as const,
         rowsWritten: meta.rows,
-        message: `${meta.product} dekadal estimates through ${meta.latestPeriodEnd}; baseline ${meta.climatology}`,
+        message: `${meta.product} dekadal estimates through ${meta.latestPeriodEnd} (CHIRPS Final through ${meta.latestFinalPeriodEnd}; D1 December 2026 CHIRPS Preliminary); unweighted COD-AB cell mean; baseline ${meta.climatology}`,
       },
       {
         sourceKey: "ocha_codab",

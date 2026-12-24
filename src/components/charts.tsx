@@ -17,10 +17,10 @@ export function RainfallVsNormal({ data, height = 260 }: { data: { label: string
         {GRID}
         <XAxis dataKey="label" tick={AXIS} interval="preserveStartEnd" minTickGap={24} />
         <YAxis tick={AXIS} unit="" />
-        <Tooltip {...TT} formatter={(v) => [`${v} mm`]} />
+        <Tooltip {...TT} formatter={(v) => [`${Number(v).toFixed(2)} mm`]} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar isAnimationActive={false} dataKey="value" name="Rainfall estimate (mm)" fill="var(--series-1)" radius={[3, 3, 0, 0]} />
-        <Line isAnimationActive={false} dataKey="baseline" name="Long-term mean (mm)" stroke="var(--baseline)" strokeDasharray="4 3" dot={false} strokeWidth={2} />
+        <Line isAnimationActive={false} dataKey="baseline" name="1991–2020 mean (mm)" stroke="var(--baseline)" strokeDasharray="4 3" dot={false} strokeWidth={2} />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -35,7 +35,7 @@ export function PercentOfNormalBars({ rows, height }: { rows: { name: string; pc
         <CartesianGrid stroke="#eee" horizontal={false} />
         <XAxis type="number" tick={AXIS} unit="%" domain={[0, (max: number) => Math.max(150, Math.ceil(max / 25) * 25)]} />
         <YAxis type="category" dataKey="name" tick={AXIS} width={88} />
-        <Tooltip {...TT} formatter={(v) => [`${v}% of normal`]} />
+        <Tooltip {...TT} formatter={(v) => [`${Number(v).toFixed(0)}% of normal`]} />
         <ReferenceLine x={100} stroke="#444" strokeDasharray="3 3" />
         <Bar isAnimationActive={false} dataKey="pct" radius={[0, 3, 3, 0]} barSize={14}>
           {data.map((r) => <Cell key={r.name} fill={anomalyColor(r.pct)} stroke="#999" strokeWidth={0.5} />)}

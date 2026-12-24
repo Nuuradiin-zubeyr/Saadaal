@@ -100,6 +100,10 @@ export function AsOf({ date }: { date: string }) {
   return <span className="rounded-full bg-white px-3 py-1 text-xs text-neutral-600 ring-1 ring-neutral-200">Data as of {fmtDate(date)}</span>;
 }
 
+export function RainfallAsOf({ date }: { date: string }) {
+  return <span className="rounded-full bg-white px-3 py-1 text-xs text-neutral-600 ring-1 ring-neutral-200">Rainfall observations through {fmtDate(date)}</span>;
+}
+
 export function TableScroll({ children }: { children: ReactNode }) {
   return (
     <div className="max-w-full min-w-0">
